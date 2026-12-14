@@ -55,6 +55,9 @@ CREATE TABLE IF NOT EXISTS logs (
                          """,
                 (username, kdf_salt, json.dumps(kdf_params), key_nonce, enc),
             )
+            return conn.execute(
+                """SELECT id FROM  users WHERE  username = ?""", (username,)
+            ).fetchone()
 
     def store_password(self, ciphertext, nonce, user_id):
         with self.connect() as conn:
@@ -63,6 +66,13 @@ CREATE TABLE IF NOT EXISTS logs (
                          """,
                 (user_id, ciphertext, nonce),
             )
+            return conn.execute(
+                """SELECT id FROM entries WHERE user_id = ? AND ciphertext = ?""",
+                (
+                    user_id,
+                    ciphertext,
+                ),
+            ).fetchone()
 
     def update_password(self, user_id, id, ciphertext, nonce):
         with self.connect() as conn:
@@ -78,12 +88,12 @@ CREATE TABLE IF NOT EXISTS logs (
             if curr.rowcount == 0:
                 raise KeyError("entry not found")
 
-    def logging(self, user_id, entry_id, message, action):
+    def logging(self, user_id, entry_id,   action):
         with self.connect() as conn:
             conn.execute(
-                """ INSERT INTO users (user_id,entry_id,message,action) VALUES (?,?,?)
+                """ INSERT INTO logs (user_id,entry_id ,action) VALUES (?,?,?)
                                  """,
-                (user_id, entry_id, message, action),
+                (user_id, entry_id,  action,),
             )
 
     def fetch_ciphertext(self, id):

@@ -9,15 +9,17 @@ import json, os, secrets, time
 from validator import SignupBody, SecretBody, DeleteSecretBody, PutSecretBody
 from pydantic import ValidationError
 
-app = Flask(__name__,static_folder="../frontend/dist",static_url_path="")
+app = Flask(__name__, static_folder="../frontend/dist", static_url_path="")
 cors = CORS(app, origins="http://localhost:5173")
 db = Database("vault.db")
 db.create()
 sessions = {}
 
+
 @app.get("/")
 def index():
     return app.send_static_file("index.html")
+
 
 @app.post("/signup")
 def sign_up():
@@ -41,7 +43,8 @@ def sign_up():
     )
     secret = os.urandom(32)
     enc = AESGCM(master_key).encrypt(key_nonce, secret, None)
-    db.store_user(body.username, kdf_salt, params, key_nonce, enc)
+    id = db.store_user(body.username, kdf_salt, params, key_nonce, enc)["id"]
+    db.logging(id, None, "user signup successfully" )
     return jsonify({"status": "ok", "message": "signup successfully"}), 200
 
 
@@ -53,6 +56,7 @@ def login():
         return jsonify({"error": "validation error"}), 400
     user = db.fetch_users(body.username)
     if not user:
+        db.logging(None, None, "user login fail username not found" )
         return jsonify({"error": "invalid password or username"}), 400
     p = json.loads(user["kdf_params"])
     master_key = hash_secret_raw(
@@ -67,6 +71,7 @@ def login():
     try:
         AESGCM(master_key).decrypt(user["key_nonce"], user["enc"], None)
     except InvalidTag:
+        db.logging(user["id"], None, "user login fail wrong password" )
         return jsonify({"error": "invalid password or username"}), 401
 
     token = secrets.token_urlsafe(32)
@@ -75,6 +80,7 @@ def login():
         "vault_key": master_key,
         "expire_time": time.time() + 900,
     }
+    db.logging(user["id"], None, "user login successfully" )
     return jsonify({"token": token, "expire_time": sessions[token]["expire_time"]}), 200
 
 
@@ -89,11 +95,13 @@ def check_token():
         return jsonify({"error": "token not found"}), 400
     s = sessions.get(token)
     if not s:
+        db.logging(None, None, "session not found" )
         return jsonify({"error": "session not found"}), 400
 
     if s["expire_time"] < time.time():
         sessions.pop(token, None)
-        return jsonify({"error": "token expire"}), 400
+        db.logging(None, None, "token expired" )
+        return jsonify({"error": "token expired"}), 400
     s["expire_time"] = time.time() + 900
     g.session = s
 
@@ -101,6 +109,7 @@ def check_token():
 @app.post("/logout")
 def logout():
     token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+    db.logging(g.session["user_id"], None, "user logout" )
     sessions.pop(token, None)
     return jsonify({"status": "ok", "message": "logout successfully"})
 
@@ -117,6 +126,7 @@ def fetch_passwords():
                 "ciphertext": json.loads(cipher.decrypt(cipher_text["ciphertext"])),
             }
         )
+    db.logging(g.session["user_id"], None, "user fetch passwords" )
     return jsonify(c), 200
 
 
@@ -131,7 +141,8 @@ def store_password():
     )
     cipher = Cipher(g.session["vault_key"])
     cipher_text, nonce = cipher.encrypt(secret)
-    db.store_password(cipher_text, nonce, g.session["user_id"])
+    id = db.store_password(cipher_text, nonce, g.session["user_id"])["id"]
+    db.logging(g.session["user_id"], id, "store secret" )
     return jsonify({"status": "ok"}), 200
 
 
@@ -144,8 +155,15 @@ def delete_password():
 
     try:
         db.delete_ciphertext(g.session["user_id"], body.entry_id)
+        db.logging(g.session["user_id"], body.entry_id, "delete secret" )
         return jsonify({"status": "ok", "message": "delete successfully"}), 200
     except KeyError:
+        db.logging(
+            g.session["user_id"],
+            body.entry_id,
+            "delete secret unsuccessfully"
+             
+        )
         return jsonify({"error": "delete unsuccessfully"}), 400
 
 
@@ -167,16 +185,28 @@ def update_password():
     )
     try:
         db.update_password(g.session["user_id"], body.entry_id, ciphertext, nonce)
+        db.logging(
+            g.session["user_id"], body.entry_id, "update secret successfully" 
+        )
         return jsonify({"status": "ok", "message": "update successfully"}), 200
     except KeyError:
+        db.logging(
+            g.session["user_id"],
+            body.entry_id,
+            "delete secret unsuccessfully" 
+            
+        )
         return jsonify({"error": "update unsuccessfully"}), 400
 
-PORT=5123
-if __name__ == "__main__":
-    import threading,webview
-    threading.Thread(target=lambda:app.run(host="127.0.0.1", port=PORT),daemon=True).start()
-    webview.create_window("password manager",f"http://127.0.0.1:{PORT}",width=1000,height=700)
-    webview.start()
-    
-    
 
+PORT = 5123
+if __name__ == "__main__":
+    import threading, webview
+
+    threading.Thread(
+        target=lambda: app.run(host="127.0.0.1", port=PORT), daemon=True
+    ).start()
+    webview.create_window(
+        "password manager", f"http://127.0.0.1:{PORT}", width=1000, height=700
+    )
+    webview.start()

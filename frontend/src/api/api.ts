@@ -65,14 +65,14 @@ export const api = {
     });
     if (!res.ok) throw new Error(`store password fail: ${res.status}`);
   },
-  delete_password: async (token: string, id: number) => {
+  delete_password: async (token: string, entry_id: number) => {
     const res = await fetch(`${BaseURL}/password`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ entry_id  }),
     });
     if (!res.ok) throw new Error(`delete password fail: ${res.status}`);
   },
