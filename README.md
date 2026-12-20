@@ -249,14 +249,6 @@ All routes except `/signup` and `/login` need `Authorization: Bearer <token>`.
 | PUT | `/password` | `entry_id`, `new_site`, `new_username`, `new_password` | Re-encrypt an entry with a new nonce |
 | DELETE | `/password` | `entry_id` | Delete an entry |
 
-## Testing
-
-<!-- TODO(Loma): list the tests you actually wrote, or delete this section -->
-```bash
-cd backend
-pytest
-```
-
 ## What I learned
 
 <!-- TODO(Loma): rewrite in your own words; interviewers often ask about this section -->
