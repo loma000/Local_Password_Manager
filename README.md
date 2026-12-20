@@ -124,7 +124,7 @@ Being honest about these is part of the threat model:
 
 - Python 3.11+
 - Node.js 20+ (includes npm)
-- Linux only: a Qt runtime for the desktop window (installed by `run.sh` through `pywebview[qt]`)
+- Linux only: GTK and WebKit2 for the desktop window (see the Linux steps below)
 
 ### Project layout
 
@@ -161,10 +161,11 @@ chmod +x run.sh
 ./run.sh
 ```
 
-**Linux (Ubuntu/Debian)**
+**Linux (Ubuntu, Debian, Kali)**
 
 ```bash
-sudo apt install python3-venv          # needed once, for python3 -m venv
+# needed once: venv support + GTK/WebKit2 for the desktop window
+sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
 git clone https://github.com/<your-username>/loma-vault.git
 cd loma-vault
 chmod +x run.sh
@@ -186,14 +187,18 @@ npm run build                      # outputs frontend/dist, served by Flask
 
 # 2. Set up the backend
 cd ../backend
-python -m venv .venv               # macOS/Linux: python3
+python -m venv .venv               # macOS: python3 -m venv .venv
+                                   # Linux: python3 -m venv --system-site-packages .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install "pywebview[qt]"        # Linux only
 
 # 3. Start
 python app.py                      # desktop window, API on 127.0.0.1:5123
 ```
+
+On Linux the venv needs `--system-site-packages` so it can use the system's `python3-gi`, and
+pywebview uses the GTK backend (`app.py` calls `webview.start(gui="gtk")` on Linux). The Qt
+backend is not used because it crashes with recent PyQt6 versions.
 
 ### Development mode
 
@@ -248,14 +253,6 @@ All routes except `/signup` and `/login` need `Authorization: Bearer <token>`.
 | POST | `/password` | `site`, `username`, `password` | Encrypt and store an entry |
 | PUT | `/password` | `entry_id`, `new_site`, `new_username`, `new_password` | Re-encrypt an entry with a new nonce |
 | DELETE | `/password` | `entry_id` | Delete an entry |
-
-## Testing
-
-<!-- TODO(Loma): list the tests you actually wrote, or delete this section -->
-```bash
-cd backend
-pytest
-```
 
 ## What I learned
 
