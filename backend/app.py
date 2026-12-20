@@ -28,7 +28,7 @@ def sign_up():
     except ValidationError:
         return jsonify({"error": "validation error"}), 400
     if db.fetch_users(body.username):
-        return jsonify({"error": "username already use"})
+        return jsonify({"error": "username already use"}),400
     kdf_salt = os.urandom(16)
     key_nonce = os.urandom(12)
     params = {"t": 3, "m": 65536, "p": 4}
@@ -72,7 +72,7 @@ def login():
         AESGCM(master_key).decrypt(user["key_nonce"], user["enc"], None)
     except InvalidTag:
         db.logging(user["id"], None, "user login fail wrong password" )
-        return jsonify({"error": "invalid password or username"}), 401
+        return jsonify({"error": "invalid password or username"}), 400
 
     token = secrets.token_urlsafe(32)
     sessions[token] = {
@@ -101,7 +101,7 @@ def check_token():
     if s["expire_time"] < time.time():
         sessions.pop(token, None)
         db.logging(None, None, "token expired" )
-        return jsonify({"error": "token expired"}), 400
+        return jsonify({"error": "token expired"}), 401
     s["expire_time"] = time.time() + 900
     g.session = s
 

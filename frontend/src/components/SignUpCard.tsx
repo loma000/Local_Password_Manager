@@ -33,7 +33,7 @@ export const SignUpCard = ({ onSignedUp }: SignUpCardProps) => {
       notifySuccess("Account created. You can log in now.");
       onSignedUp(username);
     } catch (error) {
-      notifyError("Sign up failed", error);
+      notifyError("Sign up failed. Username already used", error);
     } finally {
       setLoading(false);
     }

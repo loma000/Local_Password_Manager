@@ -10,8 +10,7 @@ export const api = {
       body: JSON.stringify({ username, password }),
     });
     if (res.ok) {
-      console.log("sign up successfully");
-    } else throw new Error("sign in unsuccessfully");
+    } else throw new Error("sign up unsuccessfully");
   },
   login: async (username: string, password: string): Promise<sessions> => {
     const res = await fetch(`${BaseURL}/login`, {
@@ -72,7 +71,7 @@ export const api = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ entry_id  }),
+      body: JSON.stringify({ entry_id }),
     });
     if (!res.ok) throw new Error(`delete password fail: ${res.status}`);
   },
