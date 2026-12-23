@@ -145,7 +145,7 @@ Later runs skip the install steps.
 **Windows**
 
 ```bat
-git clone https://github.com/<your-username>/Local_Password_Manager.git
+git clone https://github.com/loma000/Local_Password_Manager.git
 cd loma-vault
 run.bat
 ```
@@ -155,7 +155,7 @@ You can also double-click `run.bat` in File Explorer.
 **macOS**
 
 ```bash
-git clone https://github.com/<your-username>/Local_Password_Manager.git
+git clone https://github.com/loma000/Local_Password_Manager.git
 cd loma-vault
 chmod +x run.sh
 ./run.sh
