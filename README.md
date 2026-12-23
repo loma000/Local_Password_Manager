@@ -166,7 +166,7 @@ chmod +x run.sh
 ```bash
 # needed once: venv support + GTK/WebKit2 for the desktop window
 sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
-git clone https://github.com/<your-username>/loma-vault.git
+git clone https://github.com/loma000/loma-vault.git
 cd loma-vault
 chmod +x run.sh
 ./run.sh
